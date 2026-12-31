@@ -1,0 +1,32 @@
+name: Windows upgrade and live acceptance
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Prepare the published 1.0.0 candidate
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://github.com/rajveer-nit/gstat-case-tracker/releases/download/v1.0.0-rc.1/GSTAT-Case-Tracker-1.0.0-x64-setup.exe' -OutFile candidate.exe
+          if ((Get-FileHash candidate.exe).Hash -ne '31e2dffc2a888ba76e56e638db22f044bd0ed1c6a1f4adaa57c2e24f215c7252') {
+            throw "Candidate checksum mismatch"
+          }
+          python -m pip install psutil
+      - name: Build a synthetic previous installer in the disposable checkout
+        shell: pwsh
+        run: |
+          npm ci
+          python -c "import json,pathlib; p=pathlib.Path('src-tauri/tauri.conf.json'); c=json.loads(p.read_text()); c['version']='0.9.9'; p.write_text(json.dumps(c))"
+          npm run tauri -- build --bundles nsis
+      - name: Check upgrade, signed rules, live collection and resource use
+        run: python scripts/windows_acceptance.py
