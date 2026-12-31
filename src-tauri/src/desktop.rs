@@ -1,4 +1,5 @@
 use anyhow::Result;
+use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use gstat::{
     excel,
     history::Store,
@@ -14,7 +15,6 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, RunEvent, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
-use tauri_plugin_autostart::ManagerExt;
 use windows_sys::Win32::{
     System::Power::*,
     UI::WindowsAndMessaging::{DEVICE_NOTIFY_CALLBACK, PBT_APMRESUMEAUTOMATIC},
@@ -79,7 +79,7 @@ fn state(app: AppHandle) -> Result<serde_json::Value, String> {
         "snapshot":scheduler::cached(&db).map_err(message)?,
         "busy":app.state::<Runtime>().worker.busy(),
         "preferences":db.get("preferences").map_err(message)?,
-        "autostart":app.autolaunch().is_enabled().map_err(message)?
+        "autostart":app.state::<AutoLaunch>().is_enabled().unwrap_or(false)
     }))
 }
 #[tauri::command]
@@ -90,7 +90,7 @@ fn save_preferences(app: AppHandle, preferences: String) -> Result<(), String> {
 }
 #[tauri::command]
 fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let manager = app.autolaunch();
+    let manager = app.state::<AutoLaunch>();
     if enabled {
         manager.enable()
     } else {
@@ -248,11 +248,6 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             let _ = show(app);
         }))
-        .plugin(
-            tauri_plugin_autostart::Builder::new()
-                .arg("--signin")
-                .build(),
-        )
         .invoke_handler(tauri::generate_handler![
             state,
             save_preferences,
@@ -268,8 +263,15 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let path = dir.join("history.sqlite");
             let db = Store::open(&path)?;
-            if db.get("initialized")?.is_none() {
-                app.autolaunch().enable()?;
+            // Even an elevated first launch belongs to the current Windows profile.
+            let startup = AutoLaunchBuilder::new()
+                .set_app_name("GSTAT Case Tracker")
+                .set_app_path(&std::env::current_exe()?.display().to_string())
+                .set_windows_enable_mode(WindowsEnableMode::CurrentUser)
+                .set_args(&["--signin"])
+                .build()?;
+            app.manage(startup);
+            if db.get("initialized")?.is_none() && app.state::<AutoLaunch>().enable().is_ok() {
                 db.set("initialized", "yes")?;
             }
             let handle = app.handle().clone();

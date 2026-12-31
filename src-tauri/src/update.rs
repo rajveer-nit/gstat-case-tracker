@@ -37,10 +37,13 @@ fn verify(raw: &str, key: &str, min: u32) -> Result<Rules> {
     Ok(rules)
 }
 pub fn current(store: &Store) -> Result<Rules> {
+    load_verified(store, KEY)
+}
+fn load_verified(store: &Store, public: &str) -> Result<Rules> {
     let mut best = bundled()?;
     for key in ["previous_rules", "active_rules"] {
         if let Some(raw) = store.get(key)? {
-            if let Ok(valid) = verify(&raw, KEY, best.version) {
+            if let Ok(valid) = verify(&raw, public, best.version) {
                 best = valid
             }
         }
@@ -58,7 +61,7 @@ pub fn download() -> Result<String> {
         .timeout(Duration::from_secs(15))
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
-    let response=client.get("https://raw.githubusercontent.com/rajveer-nit/gstat-case-tracker/main/publication/rules.json").send()?;
+    let response = client.get("https://raw.githubusercontent.com/rajveer-nit/gstat-case-tracker/main/publication/rules.json").send()?;
     ensure!(
         response.status().is_success(),
         "Rules service returned {}",
@@ -105,6 +108,30 @@ mod tests {
         assert!(verify(&env.to_string(), KEY, 0).is_err());
     }
     #[test]
+    fn corrupt_cache_recovers_previous_then_bundled_offline() {
+        use ed25519_dalek::{Signer, SigningKey};
+        let db = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let key = SigningKey::from_bytes(&[3; 32]);
+        let public = B64.encode(key.verifying_key().to_bytes());
+        let mut rules = bundled().unwrap();
+        let base = rules.version;
+        for name in ["previous_rules", "active_rules"] {
+            rules.version += 1;
+            let bytes = serde_json::to_vec(&rules).unwrap();
+            let envelope = serde_json::json!({
+                "rules": B64.encode(&bytes),
+                "signature": B64.encode(key.sign(&bytes).to_bytes())
+            });
+            db.set(name, &envelope.to_string()).unwrap();
+        }
+        assert_eq!(load_verified(&db, &public).unwrap().version, base + 2);
+        db.set("active_rules", "invalid").unwrap();
+        assert_eq!(load_verified(&db, &public).unwrap().version, base + 1);
+        db.set("previous_rules", "{}").unwrap();
+        assert_eq!(load_verified(&db, &public).unwrap().version, base);
+        assert!(read(&vec![b'x'; LIMIT as usize + 1][..]).is_err());
+    }
+    #[test]
     fn signed_schema_and_path_still_checked() {
         use ed25519_dalek::{Signer, SigningKey};
         let key = SigningKey::from_bytes(&[7; 32]);
@@ -118,7 +145,7 @@ mod tests {
             )
         };
         let mut v = serde_json::to_value(bundled().unwrap()).unwrap();
-        v["version"] = 2.into();
+        v["version"] = (bundled().unwrap().version + 1).into();
         v["selectors"]["tile"] = ".newtile".into();
         assert!(sign(&v).is_ok());
         v["schema"] = 7.into();
