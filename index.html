@@ -11,6 +11,10 @@
   <header data-tauri-drag-region>
     <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9 12 3l10 6H2ZM5 12v6m7-6v6m7-6v6M2 21h20"/></svg>
     <strong data-tauri-drag-region>GSTAT</strong>
+    <button id="widgetPin" aria-label="Always on top" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 4 4v1H5v-1l4-4-1-7ZM12 15v6"/></svg>
+      <span>Desktop</span>
+    </button>
     <span id="order" data-tauri-drag-region></span>
     <button id="restore" hidden>Restore order</button>
     <button id="backTop" title="Back to top" aria-label="Back to top" hidden>
@@ -25,7 +29,9 @@
     <button id="settings" title="Settings" aria-label="Settings" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="6" r="2.6"/><circle cx="16" cy="17" r="2.6"/></svg>
     </button>
-    <button id="size" aria-label="Expand table"></button>
+    <button id="size" aria-label="Restore compact view" title="Restore compact view" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v12H4ZM8 5V3h13v13h-2"/></svg>
+    </button>
     <button id="close" title="Close to tray" aria-label="Close to tray">
       <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
     </button>

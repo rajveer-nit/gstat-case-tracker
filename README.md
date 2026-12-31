@@ -6,9 +6,17 @@ A Windows 11 tray watchlist for the published filed, registered, disposed and pe
 
 Open the NSIS setup program from the Windows artifact of a successful [build](https://github.com/rajveer-nit/gstat-case-tracker/actions). The installer lacks a Windows publisher signature. Start with Windows is enabled on first launch. Close releases the window and keeps the tray collector running. Left-click the tray icon to reopen. Exit ends collection for this session. Sign-in restores the previous window or stays in the tray.
 
+### Desktop widget and full table
+
+The compact widget stays off the taskbar. Drag the header to position it and resize from the edges. GSTAT remembers its compact bounds.
+
+- **Desktop** is the default. Other windows cover the widget. When you use Show Desktop (Win+D), the widget follows the desktop icons. Opening GSTAT from the tray temporarily brings it forward until you switch away. If the Explorer desktop cannot be detected, you can still reopen GSTAT from the tray.
+- Click the pin beside GSTAT to switch to **On top**. The widget floats above ordinary apps until you unpin it. This setting survives a restart and is independent of pinned benches.
+- **Expand table** opens the same watchlist as a full taskbar window, suspending the widget pin. **Compact view** restores the widget and its pin setting. Both share one collector. At Windows sign-in a visible watchlist starts compact.
+
 Both views start with Principal, followed by pinned rows, then unpinned rows. All rows scroll together under the column headings. Use the up arrow in the toolbar to return to Principal.
 
-Use the column headings to sort, then right-click a row to pin or move it. Drag the handles or use the arrow keys. Restore order recalls a saved manual arrangement. Individual and Grouped have independent pins and ordering. Search filters the display. Download saves both complete views as static Excel sheets from the displayed revision.
+Use the column headings to sort, then right-click a row to pin or move it. Drag the handles or use the arrow keys. Restore order recalls a saved manual arrangement. Individual and Grouped have independent pins and ordering. Search filters the display. Download saves both complete views as static Excel sheets from the displayed revision. The suggested filename uses the export time in IST, for example `GSTAT_261231_182211.xlsx` for 31 December 2026 at 18:22:11.
 
 Hover or focus a row for its timestamp in IST. A rose dot marks older readings. A dash means unavailable. A group with a missing reading has no subtotal. Refresh runs at launch, on resume, hourly and on request. Overlapping requests join the active run. Transient failures get two retries. Times advance only on a successful collection.
 

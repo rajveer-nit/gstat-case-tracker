@@ -11,9 +11,10 @@ test.beforeEach(async ({page}) => {
         Object.assign(window,{update: callback})
         return 1
       },
-      async invoke(cmd: string, data: {preferences: string; snapshot: unknown}) {
+      async invoke(cmd: string, data: {preferences: string; snapshot: unknown; enabled: boolean}) {
         calls.push(cmd)
-        if (cmd === 'state') return {snapshot:initial, busy:false, preferences:localStorage.prefs, autostart:true}
+        if (cmd === 'state') return {snapshot:initial, busy:false, preferences:localStorage.prefs, autostart:true, pinned:localStorage.pin === 'true'}
+        if (cmd === 'set_pinned') localStorage.pin = String(data.enabled)
         if (cmd === 'save_preferences') localStorage.prefs = data.preferences
         if (cmd === 'toggle_expand') maximized = !maximized
         if (cmd === 'plugin:window|is_maximized') return maximized
@@ -25,6 +26,24 @@ test.beforeEach(async ({page}) => {
   }, snapshot)
   await page.goto('/')
   await expect(page.locator('#principal')).toContainText('Principal')
+})
+
+test('widget pin persists independently and is only offered in compact view', async ({page}) => {
+  const pin = page.getByRole('button', {name:'Always on top'})
+  await expect(pin).toHaveAttribute('aria-pressed', 'false')
+  await pin.click()
+  await expect(pin).toHaveText('On top')
+  await page.reload()
+  await expect(pin).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#expand').click()
+  await expect(pin).toBeHidden()
+  await page.locator('#expand').click()
+  await expect(pin).toHaveText('On top')
+  await pin.click()
+  await page.reload()
+  await expect(pin).toHaveText('Desktop')
+  await expect(pin).toBeEnabled()
+  await expect(pin).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('independent pins, custom order, sorting, restart, groups and keyboard access', async ({page}) => {

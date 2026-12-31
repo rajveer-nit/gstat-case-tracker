@@ -5,7 +5,7 @@ import {collected, entries, move, overall, preferences, sections, sort, themes,
   type Entry, type Mode, type Snapshot} from './watchlist'
 
 interface Update { snapshot: Snapshot; busy: boolean }
-interface Initial extends Update { autostart: boolean; preferences: string | null }
+interface Initial extends Update { autostart: boolean; pinned: boolean; preferences: string | null }
 
 const el = (id: string) => document.getElementById(id)!
 const search = document.querySelector('input')!
@@ -299,10 +299,28 @@ for (const mode of ['individual','grouped'] as Mode[]) {
   }
 }
 
+const widgetPin = el('widgetPin') as HTMLButtonElement
+function showPin(pinned: boolean) {
+  widgetPin.setAttribute('aria-pressed', String(pinned))
+  widgetPin.title = pinned ? 'Return to desktop mode' : 'Keep widget above other apps'
+  widgetPin.querySelector('span')!.textContent = pinned ? 'On top' : 'Desktop'
+  widgetPin.disabled = false
+}
+widgetPin.onclick = async () => {
+  const enabled = widgetPin.getAttribute('aria-pressed') !== 'true'
+  widgetPin.disabled = true
+  try {
+    await invoke('set_pinned', {enabled})
+    showPin(enabled)
+  } catch (error) {
+    widgetPin.disabled = false
+    notify(error)
+  }
+}
+
 function showSize(big: boolean) {
-  el('size').innerHTML = icon(big ? 'M4 8h12v12H4ZM8 5V3h13v13h-2' : 'M4 4h16v16H4Z')
-  el('size').title = big ? 'Restore compact view' : 'Expand table'
-  el('size').setAttribute('aria-label', el('size').title)
+  widgetPin.hidden = big
+  el('size').hidden = !big
   el('expand').innerHTML = big ? 'Compact view' + icon('M3 9h6V3M21 15h-6v6M9 9 3 3m12 12 6 6') :
     'Expand table' + icon('M14 4h6v6M4 14v6h6M20 4l-7 7M4 20l7-7')
 }
@@ -330,6 +348,7 @@ async function start() {
   const initial = await invoke<Initial>('state')
   prefs = preferences(initial.preferences)
   autostart = initial.autostart
+  showPin(initial.pinned)
   ready = true
   apply(latest && latest.snapshot.revision > initial.snapshot.revision ? latest : initial)
   void updateSize()

@@ -2,13 +2,23 @@
 //! live collector or database is needed at export time.
 use crate::{Counts, Snapshot};
 use anyhow::{ensure, Context, Result};
-use chrono::{DateTime, FixedOffset};
+use chrono::{DateTime, FixedOffset, Utc};
 use rust_xlsxwriter::{Format, Workbook, Worksheet};
 use std::path::Path;
 
 const INDIVIDUAL: &str = "Individual Benches";
 const SUMMARY: &str = "Jurisdiction Summary";
 const METRICS: [&str; 4] = ["Filed", "Registered", "Disposed", "Pending"];
+
+fn ist() -> FixedOffset {
+    FixedOffset::east_opt(19_800).unwrap()
+}
+
+pub fn suggested_name(now: DateTime<Utc>) -> String {
+    now.with_timezone(&ist())
+        .format("GSTAT_%y%m%d_%H%M%S.xlsx")
+        .to_string()
+}
 
 struct Style {
     heading: Format,
@@ -62,10 +72,9 @@ impl Style {
 
     fn time(&self, sheet: &mut Worksheet, row: u32, col: u16, time: Option<i64>) -> Result<()> {
         if let Some(ms) = time {
-            let ist = FixedOffset::east_opt(19_800).unwrap();
             let local = DateTime::from_timestamp_millis(ms)
                 .context("Invalid collection time")?
-                .with_timezone(&ist)
+                .with_timezone(&ist())
                 .naive_local();
             sheet.write_datetime_with_format(row, col, local, &self.timestamp)?;
         }
@@ -140,6 +149,12 @@ mod tests {
     use super::*;
     use crate::{history::Store, Bench, Failure};
     use calamine::{open_workbook, Data, DataType, Reader, Xlsx};
+
+    #[test]
+    fn proposed_file_name_rolls_over_at_ist_midnight() {
+        let utc = "2026-12-31T18:30:01Z".parse().unwrap();
+        assert_eq!(suggested_name(utc), "GSTAT_270101_000001.xlsx");
+    }
 
     #[test]
     fn export_follows_captured_revision_even_as_collection_continues() -> Result<()> {

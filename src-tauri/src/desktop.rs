@@ -1,3 +1,4 @@
+mod shell;
 use anyhow::Result;
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use gstat::{
@@ -8,6 +9,7 @@ use gstat::{
 };
 use serde::{Deserialize, Serialize};
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{path::PathBuf, sync::OnceLock};
 use tauri::{
     menu::{Menu, MenuItem},
@@ -56,6 +58,7 @@ impl Drop for Registration {
     }
 }
 struct Runtime {
+    pinned: AtomicBool,
     path: PathBuf,
     worker: Scheduler,
     _power: Registration,
@@ -79,6 +82,7 @@ fn state(app: AppHandle) -> Result<serde_json::Value, String> {
         "snapshot":scheduler::cached(&db).map_err(message)?,
         "busy":app.state::<Runtime>().worker.busy(),
         "preferences":db.get("preferences").map_err(message)?,
+        "pinned":app.state::<Runtime>().pinned.load(Ordering::Relaxed),
         "autostart":app.state::<AutoLaunch>().is_enabled().unwrap_or(false)
     }))
 }
@@ -103,11 +107,12 @@ fn refresh(app: AppHandle) {
     app.state::<Runtime>().worker.request("manual")
 }
 #[tauri::command]
-async fn download(snapshot: Snapshot) -> Result<bool, String> {
+async fn download(window: WebviewWindow, snapshot: Snapshot) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let Some(path) = rfd::FileDialog::new()
             .add_filter("Excel", &["xlsx"])
-            .set_file_name("GSTAT.xlsx")
+            .set_parent(&window)
+            .set_file_name(excel::suggested_name(chrono::Utc::now()))
             .save_file()
         else {
             return Ok(false);
@@ -119,10 +124,11 @@ async fn download(snapshot: Snapshot) -> Result<bool, String> {
     .map_err(message)?
 }
 #[tauri::command]
-async fn import_rules(app: AppHandle) -> Result<bool, String> {
+async fn import_rules(app: AppHandle, window: WebviewWindow) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let Some(path) = rfd::FileDialog::new()
             .add_filter("Signed rules", &["json"])
+            .set_parent(&window)
             .pick_file()
         else {
             return Ok(false);
@@ -138,6 +144,32 @@ async fn import_rules(app: AppHandle) -> Result<bool, String> {
 fn close_widget(window: WebviewWindow) -> Result<(), String> {
     window.close().map_err(message)
 }
+#[tauri::command]
+fn set_pinned(window: WebviewWindow, enabled: bool) -> Result<(), String> {
+    let app = window.app_handle();
+    let runtime = app.state::<Runtime>();
+    let previous = runtime.pinned.load(Ordering::Relaxed);
+    if window.is_maximized().map_err(message)? {
+        return Err("Return to compact view to pin the widget".into());
+    }
+    let change = apply_mode(&window, false, enabled)
+        .and_then(|_| db(app)?.set("widget_pin", if enabled { "yes" } else { "no" }));
+    if let Err(e) = change {
+        let _ = apply_mode(&window, false, previous);
+        return Err(message(e));
+    }
+    runtime.pinned.store(enabled, Ordering::Relaxed);
+    Ok(())
+}
+
+fn apply_mode(w: &WebviewWindow, expanded: bool, pinned: bool) -> Result<()> {
+    shell::suppress_transitions(w, !expanded && !pinned);
+    w.set_minimizable(expanded || pinned)?;
+    w.set_always_on_top(!expanded && pinned)?;
+    w.set_skip_taskbar(!expanded)?;
+    Ok(())
+}
+
 #[tauri::command]
 fn toggle_expand(window: WebviewWindow) -> Result<(), String> {
     if window.is_maximized().map_err(message)? {
@@ -177,8 +209,9 @@ fn save_bounds(w: &WebviewWindow) -> Result<()> {
     }
     Ok(())
 }
-fn show(app: &AppHandle) -> Result<()> {
+fn show(app: &AppHandle, signin: bool) -> Result<()> {
     if let Some(w) = app.get_webview_window("main") {
+        // Tray activation temporarily reveals a covered widget until focus leaves.
         w.unminimize()?;
         w.show()?;
         w.set_focus()?;
@@ -212,29 +245,52 @@ fn show(app: &AppHandle) -> Result<()> {
         work.position.y,
         work.position.y + (work.size.height - height) as i32,
     );
+    let expanded = !signin && db.get("expanded")?.as_deref() == Some("yes");
+    let pinned = app.state::<Runtime>().pinned.load(Ordering::Relaxed);
     let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("GSTAT Case Tracker")
         .visible(false)
         .decorations(false)
+        .skip_taskbar(!expanded)
+        .always_on_top(!expanded && pinned)
+        .minimizable(expanded || pinned)
+        .focused(!signin)
         .min_inner_size(500., 340.)
         .inner_size(630., 530.)
         .build()?;
+    shell::suppress_transitions(&w, !expanded && !pinned);
     w.set_position(PhysicalPosition::new(x, y))?;
     w.set_size(PhysicalSize::new(width, height))?;
-    if db.get("expanded")?.as_deref() == Some("yes") {
+    if expanded {
         w.maximize()?
     }
     w.show()?;
+
     db.set("visible", "yes")?;
     let handle = app.clone();
+    let was_expanded = AtomicBool::new(expanded);
+    let monitor = shell::watch(&w)?;
     w.on_window_event(move |event| {
         if let Some(w) = handle.get_webview_window("main") {
             match event {
+                WindowEvent::Focused(false) => {
+                    let _ = monitor.try_send(());
+                }
                 WindowEvent::CloseRequested { .. } => {
                     let _ = save_bounds(&w);
                     let _ = self::db(&handle).and_then(|d| d.set("visible", "no"));
                 }
                 WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+                    if let Ok(big) = w.is_maximized() {
+                        if was_expanded.load(Ordering::Relaxed) != big
+                            && !w.is_minimized().unwrap_or(true)
+                        {
+                            let pin = handle.state::<Runtime>().pinned.load(Ordering::Relaxed);
+                            if apply_mode(&w, big, pin).is_ok() {
+                                was_expanded.store(big, Ordering::Relaxed);
+                            }
+                        }
+                    }
                     let _ = save_bounds(&w);
                 }
                 _ => {}
@@ -244,14 +300,16 @@ fn show(app: &AppHandle) -> Result<()> {
     Ok(())
 }
 pub fn run() {
+    let _foreground = shell::Foreground::listen();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            let _ = show(app);
+            let _ = show(app, false);
         }))
         .invoke_handler(tauri::generate_handler![
             state,
             save_preferences,
             set_autostart,
+            set_pinned,
             refresh,
             download,
             import_rules,
@@ -282,6 +340,7 @@ pub fn run() {
             });
             let registration = subscribe(worker.clone())?;
             app.manage(Runtime {
+                pinned: AtomicBool::new(db.get("widget_pin")?.as_deref() == Some("yes")),
                 path,
                 worker,
                 _power: registration,
@@ -297,7 +356,7 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
                     "open" => {
-                        let _ = show(app);
+                        let _ = show(app, false);
                     }
                     "refresh" => app.state::<Runtime>().worker.request("manual"),
                     "exit" => {
@@ -317,14 +376,13 @@ pub fn run() {
                             ..
                         }
                     ) {
-                        let _ = show(tray.app_handle());
+                        let _ = show(tray.app_handle(), false);
                     }
                 })
                 .build(app)?;
-            if !std::env::args().any(|arg| arg == "--signin")
-                || db.get("visible")?.as_deref() != Some("no")
-            {
-                show(app.handle())?
+            let signin = std::env::args().any(|arg| arg == "--signin");
+            if !signin || db.get("visible")?.as_deref() != Some("no") {
+                show(app.handle(), signin)?
             }
             Ok(())
         })
