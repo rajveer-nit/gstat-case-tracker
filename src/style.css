@@ -67,7 +67,8 @@ strong { font-size: 16px; letter-spacing: .3px; font-weight: 650; margin-right: 
   margin-right: 3px;
 }
 #order, #restore { color: var(--key); font-size: 11px }
-#refresh { margin-left: auto }
+#backTop, #backTop[hidden] + #refresh { margin-left: auto }
+#backTop { color: var(--key) }
 #refresh[aria-busy=true] { color: var(--key) }
 @media (prefers-reduced-motion: no-preference) {
   #refresh[aria-busy=true] svg { animation: spin 1.8s linear infinite }
@@ -87,14 +88,10 @@ main {
   display: flex;
   flex-direction: column;
 }
-#titles, #fixed { flex: none }
-#fixed { background: var(--wash); font-weight: 600 }
-#pinned, #regular { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain }
-#pinned { max-height: 43%; flex-shrink: 0 }
-#pinned:has(.child) { max-height: 56% }
-#pinned:has(.grid):only-child, #pinned:has(+ #regular:empty) { max-height: none; flex-shrink: 1 }
+#titles { flex: none }
+#rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none }
+#principal { background: var(--wash); font-weight: 600 }
 #pinned .grid:not(.child) { box-shadow: inset 3px 0 var(--saffron) }
-#regular { min-height: 0; flex: 1 }
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 14% 17% 15% 15%;

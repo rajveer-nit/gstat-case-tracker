@@ -13,6 +13,9 @@
     <strong data-tauri-drag-region>GSTAT</strong>
     <span id="order" data-tauri-drag-region></span>
     <button id="restore" hidden>Restore order</button>
+    <button id="backTop" title="Back to top" aria-label="Back to top" hidden>
+      <svg viewBox="0 0 24 24"><path d="M5 4h14M12 21V8m-6 6 6-6 6 6"/></svg>
+    </button>
     <button id="refresh" title="Refresh" aria-label="Refresh">
       <svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
     </button>
@@ -40,9 +43,11 @@
   </div>
   <main role="table" aria-label="Published bench counts">
     <div class="grid" id="titles" role="row"></div>
-    <div id="fixed" role="rowgroup"></div>
-    <div id="pinned" role="rowgroup" aria-label="Pinned"></div>
-    <div id="regular" role="rowgroup"></div>
+    <div id="rows" role="presentation">
+      <div id="principal" role="rowgroup"></div>
+      <div id="pinned" role="rowgroup" aria-label="Pinned"></div>
+      <div id="regular" role="rowgroup"></div>
+    </div>
   </main>
   <footer><span id="stamp" aria-live="polite"></span><button id="expand"></button></footer>
   <dialog></dialog>

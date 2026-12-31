@@ -63,6 +63,18 @@ function htmlRow(row: Entry, child = false): string {
     </div>` + (expanded ? row.children.map(c => htmlRow(c, true)).join('') : '')
 }
 
+const scroller = el('rows')
+const backTop = el('backTop')
+function updateScrollControls() {
+  backTop.hidden = scroller.scrollTop < el('principal').offsetHeight || scroller.scrollTop === 0
+  detail(document.querySelector('.data:hover') ?? document.activeElement)
+}
+scroller.onscroll = updateScrollControls
+backTop.onclick = () => {
+  scroller.scrollTop = 0
+  el('principal').querySelector<HTMLElement>('.data')?.focus({preventScroll: true})
+}
+
 function draw(reset = false) {
   const mode = prefs.mode
   const order = prefs[mode]
@@ -83,13 +95,13 @@ function draw(reset = false) {
       </button></div>`
   }).join('')
   const rows = sections(entries(snapshot, mode), order, search.value)
-  for (const zone of ['fixed','pinned','regular'] as const) {
+  for (const zone of ['principal','pinned','regular'] as const) {
     const content = rows[zone].map(row => htmlRow(row)).join('')
     el(zone).innerHTML = content || (zone === 'regular' && !rows.pinned.length && search.value.trim() ?
       '<div class="empty">No other matches</div>' : '')
-    if (reset) el(zone).scrollTop = 0
   }
-  detail(document.querySelector('.data:hover'))
+  if (reset) scroller.scrollTop = 0
+  updateScrollControls()
 }
 
 function rowSelector(id: string) {
@@ -244,9 +256,9 @@ table.onpointerdown = e => {
 table.onpointermove = e => {
   if (!drag) return
   const zone = drag.row.parentElement!
-  const box = zone.getBoundingClientRect()
-  if (e.clientY < box.top + 14) zone.scrollTop -= 10
-  if (e.clientY > box.bottom - 14) zone.scrollTop += 10
+  const box = scroller.getBoundingClientRect()
+  if (e.clientY < box.top + 14) scroller.scrollTop -= 10
+  if (e.clientY > box.bottom - 14) scroller.scrollTop += 10
   const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.data')
   drag.target?.classList.remove('dest')
   drag.target = target?.parentElement === zone && target !== drag.row && target.querySelector('.handle') ? target : undefined

@@ -10,7 +10,7 @@ test('sort both sections, keep principal first and missing counts last', () => {
   const list = entries(snapshot, 'individual')
   sort(order, 2)
   const rows = sections(list, order)
-  assert.deepEqual(rows.fixed.map(r => r.id), ['principal'])
+  assert.deepEqual(rows.principal.map(r => r.id), ['principal'])
   assert.deepEqual(rows.pinned.map(r => r.id), ['delhi','cuttack','agra'])
   assert.equal(rows.regular.at(-1)?.id,'ranchi')
   sort(order,2)
@@ -45,7 +45,7 @@ test('search by jurisdiction or member keeps complete groups', () => {
   assert.equal(grouped.regular[0].children.length, 5)
   const individual = sections(entries(snapshot,'individual'),prefs.individual,'Odisha')
   assert.equal(individual.regular[0].name, 'Cuttack')
-  assert.equal(individual.fixed[0].name,'Principal')
+  assert.equal(individual.principal[0].name,'Principal')
 })
 
 test('IST day boundaries and uncollected data', () => {

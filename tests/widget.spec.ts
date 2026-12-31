@@ -24,7 +24,7 @@ test.beforeEach(async ({page}) => {
     Object.assign(window, {__TAURI_INTERNALS__:internals,calls})
   }, snapshot)
   await page.goto('/')
-  await expect(page.locator('#fixed')).toContainText('Principal')
+  await expect(page.locator('#principal')).toContainText('Principal')
 })
 
 test('independent pins, custom order, sorting, restart, groups and keyboard access', async ({page}) => {
@@ -69,9 +69,9 @@ test('layout at 150% scale and both themes, including long labels and large figu
   await page.getByRole('button',{name:'Sort by Registered'}).click()
   for (const [width,height] of [[630,497],[500,340],[1280,752]]) {
     await page.setViewportSize({width,height})
-    await page.locator('#regular').evaluate(el => el.scrollTop = el.scrollHeight)
+    await page.locator('#rows').evaluate(el => el.scrollTop = el.scrollHeight)
     await expect(page.locator('#titles')).toBeInViewport()
-    await expect(page.locator('#fixed')).toBeInViewport()
+    await expect(page.locator('#regular .data').last()).toBeInViewport()
     await expect(page.locator('footer')).toBeInViewport()
     expect(await page.evaluate(() => [...document.querySelectorAll('body, .grid, .grid > *, #titles button, #stamp')]
       .filter(x => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1)
@@ -79,6 +79,54 @@ test('layout at 150% scale and both themes, including long labels and large figu
   }
   await page.locator('#expand').click()
   await expect(page.locator('#expand')).toHaveText('Compact view')
+})
+
+test('Principal, pins and regular rows share one scroll area at every size', async ({page}) => {
+  // Include enough unpinned rows to move even an expanded pinned group off the largest screen.
+  const extra = Array.from({length: 20}, (_, i) => `Test ${i}`)
+  const full = {
+    revision: snapshot.revision + 1,
+    rows: [...snapshot.rows, ...extra.map(id => ({
+      ...snapshot.rows[0], bench: {id, name:id, jurisdiction:id, path:'/'}
+    }))],
+    groups: [...snapshot.groups, ...extra.map(name => ({
+      ...snapshot.groups[0], name, members:[name]
+    }))]
+  }
+  await page.evaluate(() => {
+    localStorage.prefs = JSON.stringify({
+      individual:{pins:['delhi']}, grouped:{pins:['Maharashtra']}, expanded:['Maharashtra']
+    })
+  })
+  await page.reload()
+  await expect(page.locator('#pinned')).toContainText('Delhi')
+  const update = () => page.evaluate(payload => (window as any).update({payload}), {snapshot:full,busy:true})
+  await update()
+  const rows = page.locator('#rows')
+  const back = page.getByRole('button', {name:'Back to top'})
+  for (const mode of ['individual','grouped']) {
+    await page.locator('#' + mode).click()
+    const pinned = mode === 'individual' ? 'Delhi' : 'Maharashtra'
+    await expect(rows.locator('.data').first()).toContainText('Principal')
+    await expect(rows.locator('.data').nth(1)).toContainText(pinned)
+    await expect(rows.locator('#pinned .child')).toHaveCount(mode === 'individual' ? 0 : 5)
+    for (const [width,height] of [[500,340],[630,530],[1280,752]]) {
+      await page.setViewportSize({width,height})
+      await expect(back).toBeHidden()
+      await rows.evaluate(el => el.scrollTop = el.scrollHeight)
+      await expect(page.locator('#principal')).not.toBeInViewport()
+      await expect(page.locator('#pinned')).not.toBeInViewport()
+      await expect(rows.locator('#regular .data').last()).toBeInViewport({ratio:0.95})
+      await expect(page.locator('#titles')).toBeInViewport({ratio:1})
+      await expect(page.locator('footer')).toBeInViewport({ratio:1})
+      await expect(back).toBeVisible()
+      await update()
+      await expect(rows.locator('#regular .data').last()).toBeInViewport({ratio:0.95})
+      await back.click()
+      await expect(page.locator('#principal')).toBeInViewport({ratio:1})
+      await expect(rows.locator('.data').nth(1)).toBeInViewport({ratio:1})
+    }
+  }
 })
 
 test('drag in a section, stale row detail and displayed snapshot export', async ({page}) => {

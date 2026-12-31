@@ -105,7 +105,7 @@ export function sections(items: Entry[], order: Order, search = '') {
     return direction * (a.counts[column-1] - b.counts[column-1]) || byName
   })
   return {
-    fixed: items.filter(x => x.principal),
+    principal: items.filter(x => x.principal),
     pinned: visible.filter(x => order.pins.includes(x.id)),
     regular: visible.filter(x => !order.pins.includes(x.id)),
   }
