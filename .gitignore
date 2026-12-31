@@ -1,0 +1,15 @@
+node_modules/
+dist/
+target/
+gen/
+*.db*
+*.sqlite*
+*.xlsx
+*.pem
+*.key
+.env*
+*.log
+.DS_Store
+coverage/
+test-results/
+playwright-report/

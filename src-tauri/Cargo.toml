@@ -1,0 +1,33 @@
+[package]
+name = "gstat"
+version = "1.0.0"
+edition = "2021"
+default-run = "gstat"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+scraper = "0.24"
+reqwest = { version = "0.12", features = ["blocking", "json"] }
+chrono = "0.4"
+uuid = { version = "1", features = ["v4"] }
+rusqlite = { version = "0.37", features = ["bundled", "backup"] }
+rust_xlsxwriter = { version = "0.90", features = ["chrono"] }
+ed25519-dalek = "2"
+base64 = "0.22"
+httpdate = "1"
+
+[target.'cfg(windows)'.dependencies]
+tauri = {version="2",features=["tray-icon"]}
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+rfd = "0.15"
+windows-sys = { version="0.61", features=["Win32_UI_WindowsAndMessaging","Win32_UI_Shell","Win32_UI_Controls","Win32_System_Power","Win32_Foundation","Win32_Graphics_Gdi"] }
+
+[build-dependencies]
+tauri-build = "2"
+
+[dev-dependencies]
+tempfile = "3"
+calamine = { version="0.31", features=["dates"] }

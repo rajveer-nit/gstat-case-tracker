@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "version": 1,
+  "selectors": {
+    "options": "select#bench option",
+    "section": ".statistics_bx ul",
+    "heading": ".sed_dt span",
+    "tile": ".das_dt:not(.sed_dt):not(.fs_hd)",
+    "label": "p",
+    "value": "span"
+  },
+  "labels": {
+    "filed": [
+      "Total Cases Filed"
+    ],
+    "registered": [
+      "Total Cases Registered"
+    ],
+    "disposed": [
+      "Total Cases Disposed"
+    ],
+    "pending": [
+      "Total Cases Pending"
+    ]
+  },
+  "benches": [
+    {
+      "id": "principal",
+      "name": "Principal",
+      "jurisdiction": "Principal",
+      "path": "/"
+    },
+    {
+      "id": "kolkata",
+      "name": "Kolkata",
+      "jurisdiction": "Andaman and Nicobar Islands, Sikkim, West Bengal",
+      "path": "/kolkata"
+    },
+    {
+      "id": "vijayawada",
+      "name": "Vijayawada",
+      "jurisdiction": "Andhra Pradesh",
+      "path": "/vijayawada"
+    },
+    {
+      "id": "vishakhapatnam",
+      "name": "Vishakhapatnam",
+      "jurisdiction": "Andhra Pradesh",
+      "path": "/vishakhapatnam"
+    },
+    {
+      "id": "guwahati",
+      "name": "Guwahati",
+      "jurisdiction": "Arunachal Pradesh, Assam, Meghalaya",
+      "path": "/guwahati"
+    },
+    {
+      "id": "patna",
+      "name": "Patna",
+      "jurisdiction": "Bihar",
+      "path": "/patna"
+    },
+    {
+      "id": "chandigarh",
+      "name": "Chandigarh",
+      "jurisdiction": "Chandigarh",
+      "path": "/chandigarh"
+    },
+    {
+      "id": "raipur",
+      "name": "Raipur",
+      "jurisdiction": "Chhattisgarh",
+      "path": "/raipur"
+    },
+    {
+      "id": "delhi",
+      "name": "Delhi",
+      "jurisdiction": "Delhi",
+      "path": "/delhi"
+    },
+    {
+      "id": "panaji",
+      "name": "Panaji",
+      "jurisdiction": "Goa",
+      "path": "/panaji"
+    },
+    {
+      "id": "ahmedabad",
+      "name": "Ahmedabad",
+      "jurisdiction": "Gujarat, Dadra and Nagar Haveli, Daman and Diu",
+      "path": "/ahmedabad"
+    },
+    {
+      "id": "rajkot",
+      "name": "Rajkot",
+      "jurisdiction": "Gujarat, Dadra and Nagar Haveli, Daman and Diu",
+      "path": "/rajkot"
+    },
+    {
+      "id": "surat",
+      "name": "Surat",
+      "jurisdiction": "Gujarat, Dadra and Nagar Haveli, Daman and Diu",
+      "path": "/surat"
+    },
+    {
+      "id": "gurugram",
+      "name": "Gurugram",
+      "jurisdiction": "Haryana",
+      "path": "/gurugram"
+    },
+    {
+      "id": "hissar",
+      "name": "Hissar",
+      "jurisdiction": "Haryana",
+      "path": "/hissar"
+    },
+    {
+      "id": "shimla",
+      "name": "Shimla",
+      "jurisdiction": "Himachal Pradesh",
+      "path": "/shimla"
+    },
+    {
+      "id": "jammu",
+      "name": "Jammu",
+      "jurisdiction": "Jammu and Kashmir, Ladakh",
+      "path": "/jammu"
+    },
+    {
+      "id": "srinagar",
+      "name": "Srinagar",
+      "jurisdiction": "Jammu and Kashmir, Ladakh",
+      "path": "/srinagar"
+    },
+    {
+      "id": "ranchi",
+      "name": "Ranchi",
+      "jurisdiction": "Jharkhand",
+      "path": "/ranchi"
+    },
+    {
+      "id": "bengaluru",
+      "name": "Bengaluru",
+      "jurisdiction": "Karnataka",
+      "path": "/bengaluru"
+    },
+    {
+      "id": "ernakulam",
+      "name": "Ernakulam",
+      "jurisdiction": "Kerala, Lakshadweep",
+      "path": "/ernakulam"
+    },
+    {
+      "id": "thiruvananthapuram",
+      "name": "Thiruvananthapuram",
+      "jurisdiction": "Kerala, Lakshadweep",
+      "path": "/thiruvananthapuram"
+    },
+    {
+      "id": "bhopal",
+      "name": "Bhopal",
+      "jurisdiction": "Madhya Pradesh",
+      "path": "/bhopal"
+    },
+    {
+      "id": "mumbai",
+      "name": "Mumbai",
+      "jurisdiction": "Maharashtra",
+      "path": "/mumbai"
+    },
+    {
+      "id": "nagpur",
+      "name": "Nagpur",
+      "jurisdiction": "Maharashtra",
+      "path": "/nagpur"
+    },
+    {
+      "id": "pune",
+      "name": "Pune",
+      "jurisdiction": "Maharashtra",
+      "path": "/pune"
+    },
+    {
+      "id": "sambhajinagar",
+      "name": "Sambhajinagar",
+      "jurisdiction": "Maharashtra",
+      "path": "/sambhajinagar"
+    },
+    {
+      "id": "thane",
+      "name": "Thane",
+      "jurisdiction": "Maharashtra",
+      "path": "/thane"
+    },
+    {
+      "id": "aizawl",
+      "name": "Aizawl",
+      "jurisdiction": "Mizoram",
+      "path": "/aizawl"
+    },
+    {
+      "id": "kohima",
+      "name": "Kohima",
+      "jurisdiction": "Nagaland",
+      "path": "/kohima"
+    },
+    {
+      "id": "cuttack",
+      "name": "Cuttack",
+      "jurisdiction": "Odisha",
+      "path": "/cuttack"
+    },
+    {
+      "id": "puducherry",
+      "name": "Puducherry",
+      "jurisdiction": "Puducherry",
+      "path": "/puducherry"
+    },
+    {
+      "id": "jalandhar",
+      "name": "Jalandhar",
+      "jurisdiction": "Punjab",
+      "path": "/jalandhar"
+    },
+    {
+      "id": "jaipur",
+      "name": "Jaipur",
+      "jurisdiction": "Rajasthan",
+      "path": "/jaipur"
+    },
+    {
+      "id": "jodhpur",
+      "name": "Jodhpur",
+      "jurisdiction": "Rajasthan",
+      "path": "/jodhpur"
+    },
+    {
+      "id": "chennai",
+      "name": "Chennai",
+      "jurisdiction": "Tamil Nadu",
+      "path": "/chennai"
+    },
+    {
+      "id": "coimbatore",
+      "name": "Coimbatore",
+      "jurisdiction": "Tamil Nadu",
+      "path": "/coimbatore"
+    },
+    {
+      "id": "madurai",
+      "name": "Madurai",
+      "jurisdiction": "Tamil Nadu",
+      "path": "/madurai"
+    },
+    {
+      "id": "hyderabad",
+      "name": "Hyderabad",
+      "jurisdiction": "Telangana",
+      "path": "/hyderabad"
+    },
+    {
+      "id": "agartala",
+      "name": "Agartala",
+      "jurisdiction": "Tripura",
+      "path": "/agartala"
+    },
+    {
+      "id": "agra",
+      "name": "Agra",
+      "jurisdiction": "Uttar Pradesh",
+      "path": "/agra"
+    },
+    {
+      "id": "ghaziabad",
+      "name": "Ghaziabad",
+      "jurisdiction": "Uttar Pradesh",
+      "path": "/ghaziabad"
+    },
+    {
+      "id": "lucknow",
+      "name": "Lucknow",
+      "jurisdiction": "Uttar Pradesh",
+      "path": "/lucknow"
+    },
+    {
+      "id": "prayagraj",
+      "name": "Prayagraj",
+      "jurisdiction": "Uttar Pradesh",
+      "path": "/prayagraj"
+    },
+    {
+      "id": "varanasi",
+      "name": "Varanasi",
+      "jurisdiction": "Uttar Pradesh",
+      "path": "/varanasi"
+    },
+    {
+      "id": "dehradun",
+      "name": "Dehradun",
+      "jurisdiction": "Uttarakhand",
+      "path": "/dehradun"
+    }
+  ]
+}
